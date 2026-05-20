@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HaloTap — One Tap. Instant Safety.</title>
+<style>
+/* ─── RESET & BASE ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  background: #FFFFFF;
+  color: #0B1D4E;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+/* Global photographic film grain overlay for realism */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+  opacity: 0.6;
+}
+img, svg { display: block; max-width: 100%; }
+a { text-decoration: none; color: inherit; }
+button, input, textarea { font-family: inherit; }
+
+/* ─── CSS VARIABLES ─── */
+:root {
+  --navy:       #0B1D4E;
+  --navy-deep:  #060E2A;
+  --navy-mid:   #162356;
+  --navy-soft:  #1E3272;
+  --red:        #E8334A;
+  --red-light:  rgba(232, 51, 74, 0.12);
+  --red-glow:   rgba(232, 51, 74, 0.3);
+  --white:      #FFFFFF;
+  --off-white:  #F7F8FC;
+  --grey-100:   #F2F4F9;
+  --grey-200:   #E4E8F2;
+  --grey-400:   #9AAAC8;
+  --grey-600:   #5A6888;
+  --shadow-sm:  0 2px 12px rgba(11,29,78,0.08);
+  --shadow-md:  0 8px 32px rgba(11,29,78,0.12);
+  --shadow-lg:  0 20px 60px rgba(11,29,78,0.16);
+  --radius-sm:  10px;
+  --radius-md:  18px;
+  --radius-lg:  28px;
+  --radius-xl:  40px;
+  --ease:       cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ─── UTILITY ─── */
+.container { max-width: 1100px; margin: 0 auto; padding: 0 28px; }
+.section-tag {
+  display: inline-block;
+  font-size: 11px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase;
+  color: var(--red); margin-bottom: 14px;
+}
+.section-title {
+  font-size: clamp(32px, 4.5vw, 52px); font-weight: 800;
+  line-height: 1.05; letter-spacing: -1.5px; color: var(--navy);
+}
+.section-title.light { color: var(--white); }
+.section-sub {
+  font-size: 17px; font-weight: 400; line-height: 1.7;
+  color: var(--grey-600); margin-top: 16px; max-width: 520px;
+}
+.section-sub.light { color: rgba(255,255,255,0.65); }
+
+/* ADVANCED REVEAL (Scale + Blur + Fade) */
+.reveal { 
+  opacity: 0; 
+  transform: translateY(40px) scale(0.96); 
+  filter: blur(8px);
+  transition: opacity 0.85s var(--ease-spring), transform 0.85s var(--ease-spring), filter 0.85s var(--ease-spring); 
+  will-change: opacity, transform, filter;
+}
+.reveal.in { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+.reveal.in.d1 { transition-delay: 0.1s; }
+.reveal.in.d2 { transition-delay: 0.2s; }
+.reveal.in.d3 { transition-delay: 0.3s; }
+.reveal.in.d4 { transition-delay: 0.4s; }
+
+/* ─── SPA ROUTING WITH CROSSFADE ─── */
+.page {
+  display: none;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+.page.active {
+  display: block;
+}
+.page.fade-in {
+  opacity: 1;
+}
+
+/* ─── NAV ─── */
+#nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  padding: 18px 0;
+  transition: background 0.4s var(--ease), box-shadow 0.4s;
+}
+#nav.scrolled {
+  background: rgba(255,255,255,0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 1px 0 var(--grey-200);
+}
+.nav-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: 1100px; margin: 0 auto; padding: 0 28px;
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 19px; font-weight: 800; letter-spacing: -0.5px; color: var(--navy);
+  cursor: pointer;
+}
+.brand-logo-img {
+  height: 64px; /* Increased from 44px to make the logo noticeably bigger */
+  width: auto;
+  object-fit: contain;
+}
+.nav-logo-pulse {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--red);
+  box-shadow: 0 0 0 3px var(--red-light);
+  animation: pulse-ring 2.2s ease-in-out infinite;
+}
+@keyframes pulse-ring {
+  0%, 100% { box-shadow: 0 0 0 3px var(--red-light); }
+  50% { box-shadow: 0 0 0 7px rgba(232,51,74,0); }
+}
+.nav-links { display: flex; align-items: center; gap: 32px; list-style: none; }
+.nav-links a { font-size: 14px; font-weight: 500; color: var(--grey-600); transition: color 0.2s; cursor: pointer; }
+.nav-links a:hover, .nav-links a.active { color: var(--navy); font-weight: 700; }
+.nav-cta {
+  background: var(--navy); color: var(--white);
+  padding: 10px 22px; border-radius: 100px;
+  font-size: 14px; font-weight: 600; border: none; cursor: pointer;
+  transition: all 0.25s var(--ease);
+  box-shadow: 0 4px 16px rgba(11,29,78,0.25);
+}
+.nav-cta:hover { background: var(--navy-soft); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(11,29,78,0.3); }
+.nav-hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; padding: 4px; background: none; border: none; }
+.nav-hamburger span { display: block; width: 22px; height: 2px; background: var(--navy); border-radius: 2px; transition: all 0.3s; }
+
+/* ─── HERO (DARK CINEMATIC + ADVANCED BACKGROUND) ─── */
+#hero {
+  min-height: 100vh;
+  background: radial-gradient(circle at 60% 40%, #0c1b47 0%, #04091a 100%);
+  display: flex; align-items: center;
+  padding: 120px 0 80px;
+  position: relative; overflow: hidden;
+}
+.hero-bg-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.12) 1px, transparent 1px);
+  background-size: 50px 50px;
+  mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, black 30%, transparent 100%);
+}
+
+/* Advanced Floating Auroras */
+.hero-aurora-1, .hero-aurora-2 {
+  position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; opacity: 0.4;
+}
+.hero-aurora-1 {
+  top: -10%; left: -10%; width: 500px; height: 500px;
+  background: radial-gradient(circle, #E8334A, transparent 70%);
+  animation: drift1 20s ease-in-out infinite alternate;
+}
+.hero-aurora-2 {
+  bottom: -20%; right: -10%; width: 600px; height: 600px;
+  background: radial-gradient(circle, #0066FF, transparent 70%);
+  animation: drift2 25s ease-in-out infinite alternate;
+}
+@keyframes drift1 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(150px, 100px) scale(1.2); } }
+@keyframes drift2 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-150px, -150px) scale(0.9); } }
+
+.hero-inner {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 56px; align-items: center;
+  max-width: 1100px; margin: 0 auto; padding: 0 28px;
+  position: relative; z-index: 1;
+}
+.hero-text { display: flex; flex-direction: column; gap: 0; }
+
+.hero-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(232,51,74,0.25);
+  border-radius: 100px; padding: 6px 16px; width: fit-content; margin-bottom: 24px;
+  font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #FF4D65;
+  animation: slideInLeft 0.8s var(--ease-spring) both;
+}
+@keyframes slideInLeft { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: translateX(0); } }
+
+.hero-h1 {
+  font-size: clamp(56px, 7vw, 100px);
+  font-weight: 900; line-height: 1.05; letter-spacing: -2px;
+  color: var(--white); margin-bottom: 24px;
+  animation: fadeUp 0.8s var(--ease) 0.1s both;
+}
+.hero-h1 .accent { color: var(--red); }
+.hero-sub {
+  font-size: 17px; line-height: 1.6; color: rgba(255,255,255,0.7);
+  max-width: 440px; margin-bottom: 44px;
+  animation: fadeUp 0.8s var(--ease) 0.2s both;
+}
+.hero-actions {
+  display: flex; gap: 16px; flex-wrap: wrap; align-items: center;
+  animation: fadeUp 0.8s var(--ease) 0.3s both;
+}
+
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--red); color: var(--white);
+  padding: 16px 36px; border-radius: 100px;
+  font-size: 15px; font-weight: 700; border: none; cursor: pointer;
+  transition: all 0.25s var(--ease);
+  box-shadow: 0 8px 30px rgba(232,51,74,0.45), 0 0 0 1px rgba(232,51,74,1);
+  position: relative; overflow: hidden;
+}
+.btn-primary::after {
+  content: ''; position: absolute; top: 50%; left: 50%; width: 200%; height: 200%;
+  background: radial-gradient(circle, rgba(255,255,255,0.25) 0%, transparent 60%);
+  transform: translate(-50%, -50%) scale(0); transition: transform 0.5s var(--ease); pointer-events: none;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(232,51,74,0.6); }
+.btn-primary:hover::after { transform: translate(-50%, -50%) scale(1); }
+
+.btn-outline {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.02); color: rgba(255,255,255,0.85);
+  padding: 15px 32px; border-radius: 100px;
+  font-size: 15px; font-weight: 600;
+  border: 1px solid rgba(255,255,255,0.15); cursor: pointer;
+  transition: all 0.25s var(--ease);
+}
+.btn-outline:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.3); }
+
+/* ─── 3D 360° DRAG ENGINE (PURE VOXEL STACK) ─── */
+.hero-product {
+  display: flex; justify-content: center; align-items: center;
+  position: relative; animation: fadeUp 0.9s var(--ease) 0.15s both;
+  perspective: 1500px; cursor: grab; touch-action: none;
+}
+.hero-product:active { cursor: grabbing; }
+.device-float-wrapper { animation: floatUpDn 6s ease-in-out infinite; transform-style: preserve-3d; }
+.device-tilt-wrapper { transform-style: preserve-3d; }
+.device-3d-spinner { width: 320px; height: 420px; position: relative; transform-style: preserve-3d; transition: transform 0.1s ease-out; }
+.face { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+.face.front, .face.back { backface-visibility: hidden; }
+@keyframes floatUpDn { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+
+.hero-ground-glow {
+  position: absolute; bottom: -40px; left: 50%; transform: translateX(-50%);
+  width: 240px; height: 50px; background: radial-gradient(ellipse, rgba(232,51,74,0.4) 0%, transparent 70%);
+  animation: shadowPulse 6s ease-in-out infinite;
+}
+@keyframes shadowPulse { 0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.8; } 50% { transform: translateX(-50%) scale(0.85); opacity: 0.4; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(30px) scale(0.95); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
+
+/* ─── INTERACTIVE CARD PARALLAX (JS bound class) ─── */
+.hover-3d-card {
+  transition: transform 0.4s var(--ease-spring), box-shadow 0.4s var(--ease);
+  will-change: transform;
+}
+
+/* ─── SECTION SPACING ─── */
+.section { padding: 110px 0; }
+.first-section { padding-top: 150px !important; }
+.section.bg-off { background: var(--off-white); }
+.section.bg-navy { background: var(--navy); }
+.section.bg-grey { background: var(--grey-100); }
+
+/* ─── PRODUCT ANGLES ─── */
+.angles-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 20px; margin-top: 60px;
+}
+.angle-card {
+  background: var(--white); border-radius: var(--radius-lg);
+  border: 1px solid var(--grey-200); padding: 40px 20px 28px;
+  display: flex; flex-direction: column; align-items: center; gap: 20px;
+  position: relative; overflow: hidden;
+  cursor: crosshair;
+}
+.angle-card:hover { box-shadow: var(--shadow-lg); z-index: 10; }
+.angle-label {
+  position: absolute; top: 18px; right: 18px;
+  background: var(--grey-100); border-radius: 100px;
+  padding: 4px 12px; font-size: 10px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase; color: var(--grey-600); pointer-events: none;
+}
+.angle-name { font-size: 15px; font-weight: 700; color: var(--navy); letter-spacing: -0.3px; pointer-events: none; }
+.angle-desc { font-size: 12px; color: var(--grey-600); text-align: center; line-height: 1.5; margin-top: 4px; pointer-events: none; }
+.angle-card svg { pointer-events: none; }
+
+/* ─── PROBLEM ─── */
+.problem-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 56px; }
+.problem-card {
+  background: var(--white); border-radius: var(--radius-md);
+  border: 1px solid var(--grey-200); padding: 36px 30px;
+}
+.problem-card:hover { box-shadow: var(--shadow-md); z-index: 5; }
+.problem-icon {
+  width: 52px; height: 52px; border-radius: var(--radius-sm);
+  background: var(--red-light); border: 1px solid rgba(232,51,74,0.2);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 20px; font-size: 22px; pointer-events: none;
+}
+.problem-title { font-size: 18px; font-weight: 700; color: var(--navy); letter-spacing: -0.4px; margin-bottom: 10px; pointer-events: none; }
+.problem-desc { font-size: 14px; line-height: 1.65; color: var(--grey-600); pointer-events: none; }
+
+/* ─── SOLUTION ─── */
+.solution-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 60px; position: relative; }
+.solution-steps::before {
+  content: ''; position: absolute;
+  top: 52px; left: calc(100%/6); right: calc(100%/6);
+  height: 2px;
+  background: linear-gradient(90deg, var(--red) 0%, rgba(232,51,74,0.2) 50%, var(--red) 100%);
+}
+.solution-step { display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; padding: 0 20px; }
+.step-circle {
+  width: 104px; height: 104px; border-radius: 50%;
+  background: var(--white); border: 2px solid var(--grey-200);
+  display: flex; align-items: center; justify-content: center; position: relative;
+  box-shadow: var(--shadow-sm); font-size: 36px;
+}
+.step-num {
+  position: absolute; top: -4px; right: -4px;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--red); color: var(--white);
+  font-size: 13px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+.step-title { font-size: 20px; font-weight: 700; color: var(--navy); letter-spacing: -0.4px; }
+.step-desc { font-size: 14px; line-height: 1.7; color: var(--grey-600); max-width: 240px; }
+
+/* ─── FEATURES (GLASSMORPHISM) ─── */
+.features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 56px; }
+.feature-card {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-md); padding: 36px 30px;
+}
+.feature-card:hover { 
+  background: rgba(255,255,255,0.08); 
+  border-color: rgba(232,51,74,0.5); 
+  box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+  z-index: 5;
+}
+.feature-icon-wrap {
+  width: 52px; height: 52px; border-radius: var(--radius-sm);
+  background: var(--red-light); border: 1px solid rgba(232,51,74,0.25);
+  display: flex; align-items: center; justify-content: center; margin-bottom: 20px; font-size: 22px; pointer-events: none;
+}
+.feature-title { font-size: 18px; font-weight: 700; color: var(--white); letter-spacing: -0.4px; margin-bottom: 10px; pointer-events: none; }
+.feature-desc { font-size: 14px; line-height: 1.65; color: rgba(255,255,255,0.6); pointer-events: none; }
+.feature-metric { margin-top: 16px; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--red); pointer-events: none; }
+
+/* ─── COLOR VARIANTS ─── */
+.colors-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 60px; }
+.color-card {
+  display: flex; flex-direction: column; align-items: center; gap: 20px;
+  padding: 36px 20px 28px;
+  background: var(--white); border-radius: var(--radius-lg);
+  border: 2px solid var(--grey-200);
+  cursor: pointer; position: relative; overflow: hidden;
+}
+.color-card:hover { box-shadow: var(--shadow-lg); z-index: 5; }
+.color-card.selected { border-color: var(--red); box-shadow: 0 0 0 4px rgba(232,51,74,0.12); }
+.color-name { font-size: 15px; font-weight: 700; color: var(--navy); pointer-events: none; }
+.color-sub { font-size: 12px; color: var(--grey-600); margin-top: 2px; pointer-events: none; }
+.color-check {
+  position: absolute; top: 18px; right: 18px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--red); color: var(--white);
+  font-size: 11px; display: flex; align-items: center; justify-content: center;
+  opacity: 0; transform: scale(0); transition: all 0.2s var(--ease); pointer-events: none;
+}
+.color-card.selected .color-check { opacity: 1; transform: scale(1); }
+
+/* ─── USERS ─── */
+.users-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 56px; }
+.user-card {
+  background: var(--grey-100); border-radius: var(--radius-lg); padding: 44px 32px 36px;
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;
+}
+.user-card:hover { box-shadow: var(--shadow-md); z-index: 5; }
+.user-avatar { font-size: 52px; line-height: 1; pointer-events: none; }
+.user-title { font-size: 20px; font-weight: 800; color: var(--navy); letter-spacing: -0.4px; pointer-events: none; }
+.user-desc { font-size: 14px; line-height: 1.65; color: var(--grey-600); pointer-events: none; }
+.user-tag {
+  background: var(--navy); color: var(--white);
+  font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  padding: 5px 14px; border-radius: 100px; margin-top: 4px; pointer-events: none;
+}
+
+/* ─── PRICING ─── */
+.pricing-card {
+  max-width: 500px; margin: 60px auto 0;
+  background: var(--white); border-radius: var(--radius-xl);
+  border: 1px solid var(--grey-200); padding: 52px 48px;
+  text-align: center; box-shadow: var(--shadow-lg);
+  position: relative; overflow: hidden;
+}
+.pricing-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:4px;
+  background: linear-gradient(90deg, var(--navy), var(--red));
+}
+.pricing-badge {
+  display: inline-block; background: var(--red-light);
+  color: var(--red); font-size: 11px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 6px 16px; border-radius: 100px; margin-bottom: 24px;
+}
+.pricing-price {
+  font-size: 72px; font-weight: 900; color: var(--navy); letter-spacing: -3px; line-height: 1;
+}
+.pricing-price sup { font-size: 36px; vertical-align: super; letter-spacing: 0; font-weight: 700; }
+.pricing-note { font-size: 14px; color: var(--grey-600); margin: 8px 0 32px; }
+.pricing-list { text-align: left; margin-bottom: 36px; display: flex; flex-direction: column; gap: 12px; }
+.pricing-list li {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 15px; color: var(--navy); font-weight: 500; list-style: none;
+}
+.pricing-list li::before {
+  content: '✓'; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--navy); color: var(--white);
+  font-size: 11px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+/* ─── PRE-ORDER ─── */
+#preorder { background: var(--off-white); padding: 110px 0; }
+.preorder-inner { display: grid; grid-template-columns: 1fr 1.2fr; gap: 72px; align-items: center; }
+.preorder-text { display: flex; flex-direction: column; gap: 0; }
+.form-card {
+  background: var(--white); border-radius: var(--radius-xl);
+  border: 1px solid var(--grey-200);
+  padding: 48px 44px; box-shadow: var(--shadow-md);
+}
+.form-title { font-size: 22px; font-weight: 800; color: var(--navy); letter-spacing: -0.5px; margin-bottom: 8px; }
+.form-sub { font-size: 14px; color: var(--grey-600); margin-bottom: 32px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+.form-group label { font-size: 13px; font-weight: 600; color: var(--navy); letter-spacing: 0.3px; }
+.form-group input,
+.form-group textarea {
+  padding: 13px 16px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--grey-200); background: var(--white);
+  font-size: 15px; color: var(--navy); outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-group input:focus,
+.form-group textarea:focus {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(11,29,78,0.08);
+}
+.form-group input::placeholder,
+.form-group textarea::placeholder { color: var(--grey-400); }
+.form-group textarea { resize: vertical; min-height: 100px; }
+.optional-tag { font-size: 11px; font-weight: 400; color: var(--grey-400); margin-left: 6px; }
+.form-submit {
+  width: 100%; padding: 16px; border-radius: 100px;
+  background: var(--navy); color: var(--white); border: none;
+  font-size: 16px; font-weight: 700; cursor: pointer;
+  transition: all 0.25s var(--ease); margin-top: 8px;
+  box-shadow: 0 6px 24px rgba(11,29,78,0.25);
+  position: relative; overflow: hidden;
+}
+.form-submit::after {
+  content: ''; position: absolute; top: 50%; left: 50%; width: 200%; height: 200%;
+  background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 60%);
+  transform: translate(-50%, -50%) scale(0); transition: transform 0.5s var(--ease); pointer-events: none;
+}
+.form-submit:hover { background: var(--navy-soft); transform: translateY(-2px); box-shadow: 0 12px 36px rgba(11,29,78,0.3); }
+.form-submit:hover::after { transform: translate(-50%, -50%) scale(1); }
+.form-disclaimer { font-size: 12px; color: var(--grey-400); text-align: center; margin-top: 16px; line-height: 1.5; }
+
+/* ─── TECH SPECS ─── */
+.specs-inner {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 56px;
+}
+.spec-group { background: var(--white); border-radius: var(--radius-md); border: 1px solid var(--grey-200); overflow: hidden; }
+.spec-group-title { font-family: inherit; font-weight: 700; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--grey-600); padding: 18px 24px 14px; border-bottom: 1px solid var(--grey-200); }
+.spec-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; border-bottom: 1px solid var(--grey-100); }
+.spec-row:last-child { border-bottom: none; }
+.spec-key { font-size: 14px; color: var(--grey-600); }
+.spec-val { font-size: 14px; font-weight: 700; color: var(--navy); }
+.spec-val.accent { color: var(--red); }
+
+/* ─── FOOTER ─── */
+footer {
+  background: var(--navy-deep); padding: 56px 0 40px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+.footer-inner {
+  display: flex; flex-direction: column; align-items: center; gap: 32px;
+  text-align: center;
+}
+.footer-logo {
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer;
+}
+.footer-tagline { font-size: 15px; color: rgba(255,255,255,0.4); }
+.footer-contact {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 100px; padding: 12px 24px;
+  font-size: 15px; color: rgba(255,255,255,0.8); text-decoration: none;
+  transition: background 0.2s;
+}
+.footer-contact:hover { background: rgba(255,255,255,0.1); }
+.footer-links { display: flex; gap: 32px; list-style: none; }
+.footer-links a { font-size: 13px; color: rgba(255,255,255,0.35); transition: color 0.2s; cursor: pointer; }
+.footer-links a:hover { color: rgba(255,255,255,0.7); }
+.footer-copy { font-size: 12px; color: rgba(255,255,255,0.2); padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.06); width: 100%; text-align: center; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 920px) {
+  .nav-links, .nav-cta { display: none; }
+  .nav-hamburger { display: flex; }
+  .hero-inner { grid-template-columns: 1fr; text-align: center; }
+  .hero-sub, .section-sub { max-width: 100%; }
+  .hero-actions { justify-content: center; }
+  .hero-product { order: -1; }
+  .device-3d-spinner { width: 260px; height: 341px; }
+  .angles-grid { grid-template-columns: repeat(2, 1fr); }
+  .problem-grid, .features-grid, .users-grid { grid-template-columns: 1fr; }
+  .solution-steps { grid-template-columns: 1fr; }
+  .solution-steps::before { display: none; }
+  .colors-grid { grid-template-columns: repeat(2, 1fr); }
+  .preorder-inner { grid-template-columns: 1fr; }
+  .form-card { padding: 32px 24px; }
+  .specs-inner { grid-template-columns: 1fr; }
+  .pricing-card { padding: 40px 28px; }
+  footer { padding: 44px 0 28px; }
+  .footer-links { flex-wrap: wrap; justify-content: center; gap: 20px; }
+  .hero-aurora-1, .hero-aurora-2 { display: none; } /* Better perf on mobile */
+}
+@media (max-width: 540px) {
+  .angles-grid { grid-template-columns: 1fr 1fr; }
+  .hero-h1 { letter-spacing: -2px; }
+  .section-title { letter-spacing: -1px; }
+  .pricing-price { font-size: 56px; }
+}
+
+/* ─── MOBILE NAV OPEN ─── */
+.mobile-nav {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 190;
+  background: rgba(11,29,78,0.98); backdrop-filter: blur(20px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px;
+  transform: translateX(100%); transition: transform 0.4s var(--ease);
+}
+.mobile-nav.open { transform: none; }
+.mobile-nav a {
+  font-size: 28px; font-weight: 800; color: var(--white);
+  letter-spacing: -0.5px; opacity: 0.8; transition: opacity 0.2s; cursor: pointer; text-decoration: none;
+}
+.mobile-nav a:hover { opacity: 1; }
+.mobile-nav-close {
+  position: absolute; top: 22px; right: 28px;
+  background: none; border: none; color: var(--white); font-size: 28px; cursor: pointer;
+}
+
+/* ─── ANIMATIONS ─── */
+@keyframes ledBlink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+@keyframes ripple1 { 0%{r:42px;opacity:0.65;stroke-width:2px} 100%{r:70px;opacity:0;stroke-width:0.5px} }
+@keyframes ripple2 { 0%{r:42px;opacity:0.45;stroke-width:1.5px} 100%{r:85px;opacity:0;stroke-width:0.5px} }
+@keyframes ripple3 { 0%{r:42px;opacity:0.25;stroke-width:1px} 100%{r:100px;opacity:0;stroke-width:0.5px} }
+</style>
+</head>
+<body>
+
+<!-- PURE SVG VOXEL STACK DEFINITIONS (Globally available to all pages) -->
+<svg style="display:none;" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="mattePlastic" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.5" numOctaves="4" result="noise"/>
+      <feColorMatrix type="matrix" values="0.3 0.3 0.3 0 0  0.3 0.3 0.3 0 0  0.3 0.3 0.3 0 0  0 0 0 0.18 0" in="noise" result="coloredNoise"/>
+      <feComposite operator="arithmetic" k1="0" k2="1" k3="1" k4="-0.09" in="SourceGraphic" in2="coloredNoise" result="textured"/>
+      <feComposite operator="in" in="textured" in2="SourceAlpha"/>
+    </filter>
+    
+    <radialGradient id="hDev" cx="40%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#EEF2FA"/>
+      <stop offset="100%" stop-color="#C8D3E8"/>
+    </radialGradient>
+    <radialGradient id="hBtn" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#0066FF"/>
+      <stop offset="70%" stop-color="#0047CC"/>
+      <stop offset="100%" stop-color="#00297A"/>
+    </radialGradient>
+    <radialGradient id="hBtnHL" cx="30%" cy="20%" r="50%">
+      <stop offset="0%" stop-color="#A8C7FA" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#A8C7FA" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hKeychain" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8898B8"/>
+      <stop offset="50%" stop-color="#C8D4E8"/>
+      <stop offset="100%" stop-color="#8898B8"/>
+    </linearGradient>
+    <radialGradient id="hBackB" cx="62%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#E4EEF8"/>
+      <stop offset="55%" stop-color="#D8E4F2"/>
+      <stop offset="100%" stop-color="#BCC8DA"/>
+    </radialGradient>
+
+    <!-- Standard Middle Layer Silhouette -->
+    <g id="middleLayer">
+      <ellipse cx="160" cy="38" rx="22" ry="16" fill="none" stroke="#D3DEF0" stroke-width="6"/>
+      <rect x="148" y="48" width="24" height="14" rx="4" fill="#D3DEF0"/>
+      <rect x="60" y="58" width="200" height="310" rx="30" fill="#C0CCDF" stroke="#B0C0D8" stroke-width="0.5" filter="url(#mattePlastic)"/>
+    </g>
+
+    <!-- Core Layer -->
+    <g id="coreLayer">
+      <use href="#middleLayer"/>
+      <rect x="144" y="362" width="32" height="7" fill="#131F40"/>
+      <rect x="150" y="364" width="20" height="5" fill="#0A1228"/>
+      <rect x="59" y="190" width="5" height="46" fill="#131F40"/>
+      <rect x="60" y="191" width="3" height="44" fill="#A8B8D0"/>
+    </g>
+
+    <!-- Core Layer with LED -->
+    <g id="coreLayerWithLED">
+      <use href="#coreLayer"/>
+      <rect x="184" y="365" width="4" height="4" fill="#E8334A" style="animation: ledBlink 3s ease-in-out infinite 0.5s;"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- ─── MOBILE NAV ─── -->
+<div class="mobile-nav" id="mobileNav">
+  <button class="mobile-nav-close" onclick="closeMobileNav()">✕</button>
+  <a onclick="navigateTo('home')">Home</a>
+  <a onclick="navigateTo('product')">Product Specs</a>
+  <a onclick="navigateTo('preorder')">Pricing & Order</a>
+</div>
+
+<!-- ─── NAV ─── -->
+<nav id="nav">
+  <div class="nav-inner">
+    <a onclick="navigateTo('home')" class="nav-logo">
+      <img src="WhatsApp_Image_2026-02-26_at_11.15.06-removebg-preview.png" alt="HaloTap Logo" style="height: 100px; width: auto;" class="brand-logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+      <!-- Fallback pure CSS logo if the image fails to load -->
+      <div style="display: none; align-items: center; gap: 10px;">
+        <div class="nav-logo-pulse"></div> HaloTap
+      </div>
+    </a>
+    <ul class="nav-links">
+      <li><a id="nav-home" class="active" onclick="navigateTo('home')">Home</a></li>
+      <li><a id="nav-product" onclick="navigateTo('product')">Product Details</a></li>
+      <li><a id="nav-preorder" onclick="navigateTo('preorder')">Pricing & Pre-order</a></li>
+    </ul>
+    <button class="nav-cta" onclick="navigateTo('preorder')">Pre-order ₹2000</button>
+    <button class="nav-hamburger" onclick="openMobileNav()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- ==========================================
+     PAGE 1: HOME
+=========================================== -->
+<div id="page-home" class="page active fade-in">
+
+  <!-- ─── HERO ─── -->
+  <section id="hero">
+    <!-- Advanced Animated Background -->
+    <div class="hero-aurora-1"></div>
+    <div class="hero-aurora-2"></div>
+    <div class="hero-bg-grid"></div>
+
+    <div class="hero-inner">
+      <div class="hero-text">
+        <div class="hero-badge">CLIP-ON SAFETY DEVICE</div>
+        <h1 class="hero-h1">One Tap.<br><span class="accent">Instant</span><br>Safety.</h1>
+        <p class="hero-sub">HaloTap clips to your child's school bag. Press once — it alerts parents, shares live location, and calls for help. No smartphone needed.</p>
+        <div class="hero-actions">
+          <button class="btn-primary" onclick="navigateTo('preorder')">Pre-order Now — ₹2,000</button>
+          <button class="btn-outline" onclick="navigateTo('product')">See Product →</button>
+        </div>
+      </div>
+
+      <!-- 360 DEGREE PURE SVG STACK ENGINE -->
+      <div class="hero-product">
+        <div class="device-float-wrapper">
+          <div class="device-tilt-wrapper">
+            <div class="device-3d-spinner">
+              
+              <!-- BACK FACE -->
+              <svg class="face back" style="transform: rotateY(180deg) translateZ(12px);" viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="160" cy="38" rx="22" ry="16" fill="none" stroke="url(#hKeychain)" stroke-width="6" stroke-linecap="round"/>
+                <ellipse cx="160" cy="38" rx="22" ry="16" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+                <line x1="145" y1="30" x2="150" y2="46" stroke="rgba(180,195,220,0.6)" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="155" y1="26" x2="160" y2="50" stroke="rgba(180,195,220,0.6)" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="165" y1="26" x2="170" y2="50" stroke="rgba(180,195,220,0.6)" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="175" y1="30" x2="170" y2="46" stroke="rgba(180,195,220,0.6)" stroke-width="1.5" stroke-linecap="round"/>
+                <rect x="148" y="48" width="24" height="14" rx="4" fill="#A8B8D0"/>
+                
+                <rect x="60" y="58" width="200" height="310" rx="30" fill="url(#hBackB)" filter="url(#mattePlastic)"/>
+                <rect x="60" y="58" width="200" height="310" rx="30" fill="none" stroke="#B0C0D2" stroke-width="1"/>
+                
+                <rect x="90" y="110" width="140" height="180" rx="16" fill="rgba(18,31,64,0.04)" stroke="rgba(18,31,64,0.1)" stroke-width="1.5" stroke-dasharray="6 4"/>
+                <text x="160" y="195" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="14" fill="rgba(11,29,78,0.25)" text-anchor="middle" letter-spacing="2">ARDUINO NANO</text>
+                <text x="160" y="215" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" font-weight="600" font-size="11" fill="rgba(11,29,78,0.18)" text-anchor="middle" letter-spacing="1">GSM · GPRS · GPS</text>
+                <text x="160" y="315" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" font-weight="500" font-size="10" fill="#98AABB" text-anchor="middle" letter-spacing="1">CE  FCC  RoHS  IPX4</text>
+              </svg>
+
+              <!-- SOLID 24MM CORE LAYERS -->
+              <svg class="face" style="transform: translateZ(-11px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(-10px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(-9px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(-8px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(-7px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(-6px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(-5px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              
+              <svg class="face" style="transform: translateZ(-4px);" viewBox="0 0 320 420"><use href="#coreLayer"/></svg>
+              <svg class="face" style="transform: translateZ(-3px);" viewBox="0 0 320 420"><use href="#coreLayer"/></svg>
+              <svg class="face" style="transform: translateZ(-2px);" viewBox="0 0 320 420"><use href="#coreLayer"/></svg>
+              <svg class="face" style="transform: translateZ(-1px);" viewBox="0 0 320 420"><use href="#coreLayerWithLED"/></svg>
+              <svg class="face" style="transform: translateZ(0px);" viewBox="0 0 320 420"><use href="#coreLayerWithLED"/></svg>
+              <svg class="face" style="transform: translateZ(1px);" viewBox="0 0 320 420"><use href="#coreLayerWithLED"/></svg>
+              <svg class="face" style="transform: translateZ(2px);" viewBox="0 0 320 420"><use href="#coreLayer"/></svg>
+              <svg class="face" style="transform: translateZ(3px);" viewBox="0 0 320 420"><use href="#coreLayer"/></svg>
+              <svg class="face" style="transform: translateZ(4px);" viewBox="0 0 320 420"><use href="#coreLayer"/></svg>
+
+              <svg class="face" style="transform: translateZ(5px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(6px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(7px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(8px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(9px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(10px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+              <svg class="face" style="transform: translateZ(11px);" viewBox="0 0 320 420"><use href="#middleLayer"/></svg>
+
+              <!-- FRONT FACE -->
+              <svg class="face front" style="transform: translateZ(12px);" viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg">
+                <!-- Braided loop keychain at top -->
+                <ellipse cx="160" cy="38" rx="22" ry="16" fill="none" stroke="url(#hKeychain)" stroke-width="6" stroke-linecap="round"/>
+                <ellipse cx="160" cy="38" rx="22" ry="16" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+                <line x1="145" y1="30" x2="150" y2="46" stroke="rgba(180,195,220,0.6)" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="155" y1="26" x2="160" y2="50" stroke="rgba(180,195,220,0.6)" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="165" y1="26" x2="170" y2="50" stroke="rgba(180,195,220,0.6)" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="175" y1="30" x2="170" y2="46" stroke="rgba(180,195,220,0.6)" stroke-width="1.5" stroke-linecap="round"/>
+                
+                <rect x="148" y="48" width="24" height="14" rx="4" fill="#A8B8D0"/>
+                
+                <rect x="60" y="58" width="200" height="310" rx="30" fill="url(#hDev)" filter="url(#mattePlastic)"/>
+                <rect x="60" y="58" width="200" height="310" rx="30" fill="none" stroke="#B0C0D8" stroke-width="1"/>
+                <rect x="63" y="61" width="194" height="304" rx="27" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="0.8"/>
+                <rect x="62" y="90" width="197" height="1" rx="0.5" fill="rgba(180,195,218,0.4)"/>
+                
+                <text x="160" y="90" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="10" fill="#9AAAC8" text-anchor="middle" letter-spacing="4">HALOTAP</text>
+                
+                <!-- Realistic Blue SOS Button -->
+                <circle cx="160" cy="180" r="50" fill="none" stroke="#C4D0E4" stroke-width="2.5"/>
+                <circle cx="160" cy="180" r="47" fill="none" stroke="#E0EAF8" stroke-width="0.6"/>
+                
+                <!-- Textured base button -->
+                <circle cx="160" cy="180" r="42" fill="url(#hBtn)" stroke="#00297A" stroke-width="2" filter="url(#mattePlastic)"/>
+                <!-- Glossy highlight overlays (Not textured so they stay shiny) -->
+                <circle cx="160" cy="180" r="39.5" fill="none" stroke="#4DA6FF" stroke-width="1.5" opacity="0.9"/>
+                <circle cx="160" cy="180" r="42" fill="url(#hBtnHL)"/>
+                
+                <circle cx="160" cy="180" r="42" fill="none" stroke="#0066FF" stroke-width="1.8" opacity="0.65" style="animation:ripple1 2.8s ease-out infinite"/>
+                <circle cx="160" cy="180" r="42" fill="none" stroke="#0066FF" stroke-width="1.2" style="animation:ripple2 2.8s ease-out infinite .55s"/>
+                <circle cx="160" cy="180" r="42" fill="none" stroke="#0066FF" stroke-width="0.8" style="animation:ripple3 2.8s ease-out infinite 1.1s"/>
+                
+                <!-- Stacked Text for Crisp Retro 3D Extrusion Effect -->
+                <text x="162" y="190" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="24" fill="#001A4D" text-anchor="middle" letter-spacing="4">SOS</text>
+                <text x="161" y="189" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="24" fill="#FF1A35" text-anchor="middle" letter-spacing="4">SOS</text>
+                <text x="160" y="188" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="24" fill="#FFFFFF" text-anchor="middle" letter-spacing="4">SOS</text>
+                <text x="160" y="204" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" font-weight="400" font-size="7" fill="rgba(255,255,255,0.6)" text-anchor="middle" letter-spacing="1">PRESS &amp; HOLD</text>
+
+                <!-- PROPER 2x2 Mic Grill Placement -->
+                <g fill="#A0B0C8">
+                  <circle cx="153" cy="250" r="3.2"/>
+                  <circle cx="167" cy="250" r="3.2"/>
+                  <circle cx="153" cy="264" r="3.2"/>
+                  <circle cx="167" cy="264" r="3.2"/>
+                  <circle cx="153.5" cy="250.5" r="2.5" fill="rgba(160,176,200,0.5)"/>
+                  <circle cx="167.5" cy="250.5" r="2.5" fill="rgba(160,176,200,0.5)"/>
+                  <circle cx="153.5" cy="264.5" r="2.5" fill="rgba(160,176,200,0.5)"/>
+                  <circle cx="167.5" cy="264.5" r="2.5" fill="rgba(160,176,200,0.5)"/>
+                </g>
+
+                <!-- Indicators -->
+                <circle cx="148" cy="315" r="7" fill="#1C3370" stroke="#2A4888" stroke-width="1.5"/>
+                <circle cx="148" cy="315" r="4" fill="rgba(255,255,255,0.12)"/>
+                <circle cx="172" cy="315" r="7" fill="#0E2260" stroke="#1A3070" stroke-width="1.5"/>
+                <circle cx="172" cy="315" r="3.5" fill="#E8334A" style="animation:ledBlink 2s ease-in-out infinite"/>
+              </svg>
+              
+            </div>
+          </div>
+        </div>
+        <div class="hero-ground-glow"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ─── PROBLEM ─── -->
+  <section class="section hover-3d-wrapper" id="problem">
+    <div class="container">
+      <div class="reveal" style="text-align:center; max-width:600px; margin:0 auto;">
+        <div class="section-tag">The Problem</div>
+        <h2 class="section-title">Children are unsafe.<br>Parents are helpless.</h2>
+        <p class="section-sub" style="margin:16px auto 0;">Existing solutions create new problems. What's needed is something simple, fast, and always accessible.</p>
+      </div>
+      <div class="problem-grid" style="margin-top:56px;">
+        <div class="problem-card hover-3d-card reveal" data-delay="1">
+          <div class="problem-icon">📵</div>
+          <div class="problem-title">Phones Aren't Allowed</div>
+          <p class="problem-desc">Mobile phones and smartwatches are banned in most schools. Children have no communication device during school hours — the most vulnerable time.</p>
+        </div>
+        <div class="problem-card hover-3d-card reveal" data-delay="2">
+          <div class="problem-icon">⏱</div>
+          <div class="problem-title">No Quick Way to Call for Help</div>
+          <p class="problem-desc">In a real emergency, unlocking a phone, finding a contact, and calling takes precious seconds a child may not have. They need something instant.</p>
+        </div>
+        <div class="problem-card hover-3d-card reveal" data-delay="3">
+          <div class="problem-icon">📱</div>
+          <div class="problem-title">Phone Addiction Risks</div>
+          <p class="problem-desc">Many parents buy smartphones to keep children safe. But this exposes kids to social media, bad influences, and screen addiction at a critical age.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── SOLUTION ─── -->
+  <section class="section bg-grey hover-3d-wrapper" id="solution">
+    <div class="container">
+      <div class="reveal" style="text-align:center; max-width:580px; margin:0 auto;">
+        <div class="section-tag">The Solution</div>
+        <h2 class="section-title">Three steps.<br>Zero hesitation.</h2>
+      </div>
+      <div class="solution-steps">
+        <div class="solution-step reveal" data-delay="1">
+          <div class="step-circle hover-3d-card">
+            <span style="font-size:36px; pointer-events: none;">🎒</span>
+            <div class="step-num">1</div>
+          </div>
+          <div class="step-title">Clip It On</div>
+          <p class="step-desc">Attach HaloTap to the school bag zipper via the braided loop keychain. It hangs securely and is always visible and reachable.</p>
+        </div>
+        <div class="solution-step reveal" data-delay="2">
+          <div class="step-circle hover-3d-card">
+            <span style="font-size:36px; pointer-events: none;">🔴</span>
+            <div class="step-num">2</div>
+          </div>
+          <div class="step-title">Press Once</div>
+          <p class="step-desc">Press and hold the large SOS button for 2 seconds. The red LED ring activates and the alarm triggers instantly — no unlocking, no menus.</p>
+        </div>
+        <div class="solution-step reveal" data-delay="3">
+          <div class="step-circle hover-3d-card">
+            <span style="font-size:36px; pointer-events: none;">📞</span>
+            <div class="step-num">3</div>
+          </div>
+          <div class="step-title">Help Arrives</div>
+          <p class="step-desc">Parents receive a live location alert and an automatic phone call. A 90dB siren activates. Audio recording begins. Help is on the way.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── TARGET USERS ─── -->
+  <section class="section bg-off hover-3d-wrapper" id="users">
+    <div class="container">
+      <div class="reveal" style="text-align:center; max-width:560px; margin:0 auto;">
+        <div class="section-tag">Who It's For</div>
+        <h2 class="section-title">Built for those<br>who matter most.</h2>
+      </div>
+      <div class="users-grid">
+        <div class="user-card hover-3d-card reveal" data-delay="1">
+          <div class="user-avatar">🎒</div>
+          <div class="user-title">School Children</div>
+          <p class="user-desc">Ages 6–16 heading to school every day. Can't carry a phone. Need something simple they can actually use in a panic — without thinking.</p>
+          <div class="user-tag">Primary User</div>
+        </div>
+        <div class="user-card hover-3d-card reveal" data-delay="2">
+          <div class="user-avatar">👨‍👩‍👧</div>
+          <div class="user-title">Worried Parents</div>
+          <p class="user-desc">Urban working parents who can't be with their children every moment. Need real-time location and instant alerts — without buying a smartphone for their child.</p>
+          <div class="user-tag">Decision Maker</div>
+        </div>
+        <div class="user-card hover-3d-card reveal" data-delay="3">
+          <div class="user-avatar">👩</div>
+          <div class="user-title">Women</div>
+          <p class="user-desc">Working women, college students, late commuters — anyone who wants a discreet, fast way to call for help without fumbling with a phone screen.</p>
+          <div class="user-tag">Personal Safety</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+</div><!-- END PAGE 1 -->
+
+
+<!-- ==========================================
+     PAGE 2: PRODUCT DETAILS
+=========================================== -->
+<div id="page-product" class="page">
+
+  <!-- ─── PRODUCT ANGLES ─── -->
+  <section class="section bg-off first-section hover-3d-wrapper" id="angles">
+    <div class="container">
+      <div class="reveal">
+        <div class="section-tag">Product Design</div>
+        <h2 class="section-title">Built from<br>every angle.</h2>
+        <p class="section-sub">Engineered to fit a school bag zipper perfectly. Every detail is purposeful — nothing wasted, nothing missing.</p>
+      </div>
+      <div class="angles-grid">
+
+        <!-- FRONT -->
+        <div class="angle-card hover-3d-card reveal" data-delay="1">
+          <span class="angle-label">Front</span>
+          <svg width="150" height="210" viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="aFB" cx="40%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="100%" stop-color="#C8D2E8"/>
+              </radialGradient>
+              <radialGradient id="aFT" cx="50%" cy="50%" r="70%">
+                <stop offset="0%" stop-color="#0066FF"/>
+                <stop offset="70%" stop-color="#0047CC"/>
+                <stop offset="100%" stop-color="#00297A"/>
+              </radialGradient>
+              <filter id="aFS"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.22"/></filter>
+            </defs>
+            <ellipse cx="75" cy="18" rx="14" ry="10" fill="none" stroke="#9AAAC8" stroke-width="4"/>
+            <rect x="66" y="24" width="18" height="9" rx="3" fill="#A8B8D0"/>
+            
+            <g filter="url(#aFS)">
+              <!-- Matte Filter applied exclusively to the body base -->
+              <rect x="18" y="30" width="114" height="175" rx="18" fill="url(#aFB)" filter="url(#mattePlastic)"/>
+            </g>
+            <rect x="18" y="30" width="114" height="175" rx="18" fill="none" stroke="#B0C0D8" stroke-width="0.7"/>
+            
+            <circle cx="75" cy="98" r="28" fill="none" stroke="#C4D0E4" stroke-width="1.5"/>
+            <!-- Textured Button Base -->
+            <circle cx="75" cy="98" r="24" fill="url(#aFT)" stroke="#00297A" stroke-width="1.5" filter="url(#mattePlastic)"/>
+            <!-- Glossy Top Layer -->
+            <circle cx="75" cy="98" r="22.5" fill="none" stroke="#4DA6FF" stroke-width="1" opacity="0.9"/>
+            
+            <text x="76.2" y="104.2" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="12" fill="#001A4D" text-anchor="middle" letter-spacing="2">SOS</text>
+            <text x="75.6" y="103.6" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="12" fill="#FF1A35" text-anchor="middle" letter-spacing="2">SOS</text>
+            <text x="75" y="103" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="12" fill="#FFF" text-anchor="middle" letter-spacing="2">SOS</text>
+            
+            <circle cx="71" cy="140" r="2" fill="#A0B0C8"/>
+            <circle cx="79" cy="140" r="2" fill="#A0B0C8"/>
+            <circle cx="71" cy="148" r="2" fill="#A0B0C8"/>
+            <circle cx="79" cy="148" r="2" fill="#A0B0C8"/>
+            
+            <circle cx="67" cy="178" r="4.5" fill="#1C3370"/>
+            <circle cx="83" cy="178" r="4.5" fill="#1C3370"/>
+            <circle cx="83" cy="178" r="2.5" fill="#E8334A" opacity="0.9"/>
+            
+            <line x1="106" y1="98" x2="135" y2="85" stroke="#C0D0E4" stroke-width="0.7" stroke-dasharray="3 2"/>
+            <text x="135" y="82" font-family="Helvetica Neue,Arial,sans-serif" font-size="7" fill="#8898B8">SOS</text>
+            
+            <line x1="75" y1="144" x2="12" y2="130" stroke="#C0D0E4" stroke-width="0.7" stroke-dasharray="3 2"/>
+            <text x="1" y="128" font-family="Helvetica Neue,Arial,sans-serif" font-size="7" fill="#8898B8">Mic Grill</text>
+          </svg>
+          <div>
+            <div class="angle-name">Front View</div>
+            <div class="angle-desc">Tactile SOS button, 4-hole mic grill, status LEDs</div>
+          </div>
+        </div>
+
+        <!-- SIDE -->
+        <div class="angle-card hover-3d-card reveal" data-delay="2">
+          <span class="angle-label">Side</span>
+          <svg width="150" height="210" viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="aSB" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#C8D2E8"/>
+                <stop offset="25%" stop-color="#F0F5FF"/>
+                <stop offset="55%" stop-color="#FFFFFF"/>
+                <stop offset="80%" stop-color="#E4EEF8"/>
+                <stop offset="100%" stop-color="#C0CCDC"/>
+              </linearGradient>
+              <linearGradient id="aSIM" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8898B8"/>
+                <stop offset="50%" stop-color="#C8D4E8"/>
+                <stop offset="100%" stop-color="#8898B8"/>
+              </linearGradient>
+              <filter id="aSS"><feDropShadow dx="4" dy="6" stdDeviation="8" flood-color="#000" flood-opacity="0.18"/></filter>
+            </defs>
+            <ellipse cx="75" cy="18" rx="14" ry="10" fill="none" stroke="#9AAAC8" stroke-width="4"/>
+            <rect x="66" y="24" width="18" height="9" rx="3" fill="#A8B8D0"/>
+            
+            <g filter="url(#aSS)">
+              <!-- Boxy side view (rx=6) with Matte Texture applied -->
+              <rect x="55" y="30" width="40" height="175" rx="6" fill="url(#aSB)" filter="url(#mattePlastic)"/>
+            </g>
+            <rect x="55" y="30" width="40" height="175" rx="6" fill="none" stroke="#B0C0D8" stroke-width="0.7"/>
+            
+            <rect x="69" y="94.5" width="12" height="46" rx="6" fill="url(#aSIM)"/>
+            <rect x="71" y="98.5" width="8" height="38" rx="4" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="0.8"/>
+            <circle cx="75" cy="130.5" r="1.5" fill="#1C3370"/>
+            
+            <line x1="55" y1="180" x2="30" y2="180" stroke="#C0D0E4" stroke-width="0.7"/>
+            <line x1="95" y1="180" x2="120" y2="180" stroke="#C0D0E4" stroke-width="0.7"/>
+            <line x1="30" y1="180" x2="120" y2="180" stroke="#C0D0E4" stroke-width="0.7"/>
+            <text x="75" y="192" font-family="Helvetica Neue,Arial,sans-serif" font-size="8" fill="#8898B8" text-anchor="middle">12mm</text>
+            
+            <line x1="69" y1="117.5" x2="35" y2="117.5" stroke="#C0D0E4" stroke-width="0.7" stroke-dasharray="3 2"/>
+            <text x="33" y="119.5" font-family="Helvetica Neue,Arial,sans-serif" font-size="7" fill="#8898B8" text-anchor="end">SIM Tray</text>
+          </svg>
+          <div>
+            <div class="angle-name">Left Edge</div>
+            <div class="angle-desc">12mm rugged depth containing Nano SIM tray</div>
+          </div>
+        </div>
+
+        <!-- BACK -->
+        <div class="angle-card hover-3d-card reveal" data-delay="3">
+          <span class="angle-label">Back</span>
+          <svg width="150" height="210" viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="aBkB" cx="62%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#E4EEF8"/>
+                <stop offset="55%" stop-color="#D8E4F2"/>
+                <stop offset="100%" stop-color="#BCC8DA"/>
+              </radialGradient>
+              <filter id="aBkS"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.18"/></filter>
+            </defs>
+            <ellipse cx="75" cy="18" rx="14" ry="10" fill="none" stroke="#9AAAC8" stroke-width="4"/>
+            <rect x="66" y="24" width="18" height="9" rx="3" fill="#A8B8D0"/>
+            
+            <g filter="url(#aBkS)">
+              <!-- Textured Back -->
+              <rect x="18" y="30" width="114" height="175" rx="18" fill="url(#aBkB)" filter="url(#mattePlastic)"/>
+            </g>
+            <rect x="18" y="30" width="114" height="175" rx="18" fill="none" stroke="#B0C0D2" stroke-width="0.7"/>
+            
+            <rect x="34" y="68" width="82" height="100" rx="10" fill="rgba(18,31,64,0.07)" stroke="rgba(18,31,64,0.12)" stroke-width="1" stroke-dasharray="4 3"/>
+            <text x="75" y="116" font-family="Helvetica Neue,Arial,sans-serif" font-size="8" fill="rgba(11,29,78,0.25)" text-anchor="middle" letter-spacing="1">ARDUINO NANO</text>
+            <text x="75" y="128" font-family="Helvetica Neue,Arial,sans-serif" font-size="7" fill="rgba(11,29,78,0.18)" text-anchor="middle" letter-spacing="0.5">GSM · GPRS · GPS</text>
+            <text x="75" y="182" font-family="Helvetica Neue,Arial,sans-serif" font-size="6" fill="#98AABB" text-anchor="middle" letter-spacing="0.5">CE  FCC  RoHS  IPX4</text>
+          </svg>
+          <div>
+            <div class="angle-name">Back View</div>
+            <div class="angle-desc">Clean backplate, flush internal module layout</div>
+          </div>
+        </div>
+
+        <!-- IN-USE -->
+        <div class="angle-card hover-3d-card reveal" data-delay="4">
+          <span class="angle-label">In Use</span>
+          <svg width="150" height="210" viewBox="0 0 150 210" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="aIBag" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#162450"/>
+                <stop offset="100%" stop-color="#0A1430"/>
+              </linearGradient>
+              <radialGradient id="aIBtn" cx="50%" cy="50%" r="70%">
+                <stop offset="0%" stop-color="#0066FF"/>
+                <stop offset="70%" stop-color="#0047CC"/>
+                <stop offset="100%" stop-color="#00297A"/>
+              </radialGradient>
+              <filter id="aIS"><feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000" flood-opacity="0.3"/></filter>
+              <style>
+                @keyframes sRip1{0%{r:8px;opacity:0.8;stroke-width:1.5px}100%{r:18px;opacity:0;stroke-width:0.5px}}
+                @keyframes sRip2{0%{r:8px;opacity:0.5;stroke-width:1px}100%{r:24px;opacity:0;stroke-width:0.5px}}
+                @keyframes sLed{0%,100%{opacity:1}50%{opacity:.15}}
+              </style>
+            </defs>
+            <g filter="url(#aIS)">
+              <rect x="8" y="52" width="134" height="148" rx="16" fill="url(#aIBag)"/>
+            </g>
+            <rect x="12" y="56" width="126" height="140" rx="12" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="6 5"/>
+            
+            <path d="M 34 52 Q 34 22 50 18 Q 62 14 62 28 L 62 52" fill="none" stroke="#09122A" stroke-width="12" stroke-linecap="round"/>
+            <path d="M 116 52 Q 116 22 100 18 Q 88 14 88 28 L 88 52" fill="none" stroke="#09122A" stroke-width="12" stroke-linecap="round"/>
+            
+            <rect x="8" y="48" width="134" height="9" rx="4.5" fill="#06101E"/>
+            <g fill="#112034">
+              <rect x="14" y="50" width="5" height="5" rx="1"/>
+              <rect x="24" y="50" width="5" height="5" rx="1"/>
+              <rect x="34" y="50" width="5" height="5" rx="1"/>
+              <rect x="94" y="50" width="5" height="5" rx="1"/>
+              <rect x="104" y="50" width="5" height="5" rx="1"/>
+              <rect x="114" y="50" width="5" height="5" rx="1"/>
+              <rect x="124" y="50" width="5" height="5" rx="1"/>
+            </g>
+            
+            <rect x="59" y="42" width="14" height="18" rx="3" fill="#7888A8" stroke="#9AAEC8" stroke-width="0.8"/>
+            <rect x="62" y="45" width="8" height="12" rx="2" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="0.8"/>
+            
+            <path d="M 68 46 Q 75 36 80 28" fill="none" stroke="#8898B2" stroke-width="2.5" stroke-linecap="round"/>
+            
+            <!-- Textured body -->
+            <rect x="66" y="4" width="28" height="40" rx="7" fill="#EEF2FA" stroke="#B0C0D8" stroke-width="0.8" filter="url(#mattePlastic)"/>
+            
+            <!-- Textured button base -->
+            <circle cx="80" cy="15" r="8" fill="url(#aIBtn)" stroke="#00297A" stroke-width="0.8" filter="url(#mattePlastic)"/>
+            <circle cx="80" cy="15" r="7" fill="none" stroke="#4DA6FF" stroke-width="0.6" opacity="0.9"/>
+            
+            <text x="80.6" y="17.6" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="7" fill="#001A4D" text-anchor="middle" letter-spacing="1.5">SOS</text>
+            <text x="80.3" y="17.3" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="7" fill="#FF1A35" text-anchor="middle" letter-spacing="1.5">SOS</text>
+            <text x="80" y="17" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="7" fill="#FFF" text-anchor="middle" letter-spacing="1.5">SOS</text>
+            
+            <circle cx="78.5" cy="27" r="0.8" fill="#A0B0C8"/>
+            <circle cx="81.5" cy="27" r="0.8" fill="#A0B0C8"/>
+            <circle cx="78.5" cy="30" r="0.8" fill="#A0B0C8"/>
+            <circle cx="81.5" cy="30" r="0.8" fill="#A0B0C8"/>
+            
+            <circle cx="80" cy="36" r="1.5" fill="#E8334A" style="animation:sLed 1.4s ease-in-out infinite"/>
+            <circle cx="80" cy="15" r="8" fill="none" stroke="#0066FF" stroke-width="2" style="animation:sRip1 2s ease-out infinite"/>
+            <circle cx="80" cy="15" r="8" fill="none" stroke="#0066FF" stroke-width="1.3" style="animation:sRip2 2s ease-out infinite .6s"/>
+            
+            <rect x="4" y="72" width="60" height="22" rx="8" fill="rgba(232,51,74,0.18)" stroke="rgba(232,51,74,0.4)" stroke-width="1"/>
+            <circle cx="14" cy="83" r="4" fill="#E8334A" style="animation:sLed 1.2s ease-in-out infinite"/>
+            <text x="21" y="80" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="7.5" fill="#E8334A">ALERT</text>
+            <text x="21" y="90" font-family="Helvetica Neue,Arial,sans-serif" font-size="6.5" fill="rgba(232,51,74,0.8)">📍 Sent</text>
+          </svg>
+          <div>
+            <div class="angle-name">On Bag</div>
+            <div class="angle-desc">Hangs from zipper via braided keychain loop</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FEATURES ─── -->
+  <section class="section bg-navy hover-3d-wrapper" id="features">
+    <div class="container">
+      <div class="reveal">
+        <div class="section-tag">Features</div>
+        <h2 class="section-title light">Everything happens<br>automatically.</h2>
+        <p class="section-sub light">One press triggers a coordinated response. No configuration, no app needed, no smartphone required.</p>
+      </div>
+      <div class="features-grid" style="margin-top:56px;">
+        <div class="feature-card hover-3d-card reveal" data-delay="1">
+          <div class="feature-icon-wrap">🆘</div>
+          <div class="feature-title">One-Tap SOS</div>
+          <p class="feature-desc">Press and hold 2 seconds — emergency alert is sent instantly to all registered contacts. No unlock, no app, no steps.</p>
+          <div class="feature-metric">Under 2 seconds</div>
+        </div>
+        <div class="feature-card hover-3d-card reveal" data-delay="2">
+          <div class="feature-icon-wrap">📞</div>
+          <div class="feature-title">Auto Calls Parents</div>
+          <p class="feature-desc">Dials up to 3 pre-registered emergency contacts sequentially via GSM network until someone answers.</p>
+          <div class="feature-metric">Up to 3 contacts</div>
+        </div>
+        <div class="feature-card hover-3d-card reveal" data-delay="3">
+          <div class="feature-icon-wrap">📍</div>
+          <div class="feature-title">Live GPS Location</div>
+          <p class="feature-desc">GPS + GPRS module shares precise real-time location with parents. Location updates every 5 seconds during an alert.</p>
+          <div class="feature-metric">Real-time GPS</div>
+        </div>
+        <div class="feature-card hover-3d-card reveal" data-delay="1">
+          <div class="feature-icon-wrap">📵</div>
+          <div class="feature-title">No Screen Needed</div>
+          <p class="feature-desc">Works completely independently — no smartphone, no internet app, no screen interaction. Works even when the child can't look at a screen.</p>
+          <div class="feature-metric">100% standalone</div>
+        </div>
+        <div class="feature-card hover-3d-card reveal" data-delay="2">
+          <div class="feature-icon-wrap">🔊</div>
+          <div class="feature-title">90dB Built-in Siren</div>
+          <p class="feature-desc">Built-in speaker amplifier activates a loud 90dB alarm on press — enough to attract attention and deter threats immediately.</p>
+          <div class="feature-metric">90 decibels</div>
+        </div>
+        <div class="feature-card hover-3d-card reveal" data-delay="3">
+          <div class="feature-icon-wrap">⚡</div>
+          <div class="feature-title">30-Day Standby</div>
+          <p class="feature-desc">180mAh battery lasts 30 days on standby. Charges in just 40 minutes via USB-C. Low battery notification sent to parents' app.</p>
+          <div class="feature-metric">30 days standby</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── TECH SPECS ─── -->
+  <section class="section hover-3d-wrapper" id="specs">
+    <div class="container">
+      <div class="reveal">
+        <div class="section-tag">Technical Specs</div>
+        <h2 class="section-title">The details<br>that matter.</h2>
+        <p class="section-sub">Powered by Arduino Nano with GSM/GPRS + GPS module — reliable, proven hardware at the core.</p>
+      </div>
+      <div class="specs-inner">
+        <div class="spec-group hover-3d-card reveal" data-delay="1">
+          <div class="spec-group-title">Physical</div>
+          <div class="spec-row"><span class="spec-key">Form Factor</span><span class="spec-val">Rectangular — rounded corners</span></div>
+          <div class="spec-row"><span class="spec-key">Thickness</span><span class="spec-val">12 mm rugged profile</span></div>
+          <div class="spec-row"><span class="spec-key">Weight</span><span class="spec-val">~28 grams</span></div>
+          <div class="spec-row"><span class="spec-key">Attachment</span><span class="spec-val accent">Braided loop keychain</span></div>
+          <div class="spec-row"><span class="spec-key">Finish</span><span class="spec-val">Matte ABS Plastic</span></div>
+          <div class="spec-row"><span class="spec-key">Colors</span><span class="spec-val">White · Navy · Red · Black</span></div>
+        </div>
+        <div class="spec-group hover-3d-card reveal" data-delay="2">
+          <div class="spec-group-title">Connectivity & Modules</div>
+          <div class="spec-row"><span class="spec-key">Processor</span><span class="spec-val accent">Arduino Nano</span></div>
+          <div class="spec-row"><span class="spec-key">Network</span><span class="spec-val accent">GSM / GPRS</span></div>
+          <div class="spec-row"><span class="spec-key">Location</span><span class="spec-val accent">GPS Module</span></div>
+          <div class="spec-row"><span class="spec-key">SIM Type</span><span class="spec-val">Nano SIM</span></div>
+          <div class="spec-row"><span class="spec-key">Alert Time</span><span class="spec-val">Under 2 seconds</span></div>
+          <div class="spec-row"><span class="spec-key">Contacts</span><span class="spec-val">Up to 3 emergency contacts</span></div>
+        </div>
+        <div class="spec-group hover-3d-card reveal" data-delay="1">
+          <div class="spec-group-title">Audio</div>
+          <div class="spec-row"><span class="spec-key">Microphone</span><span class="spec-val accent">Built-in with amplifier</span></div>
+          <div class="spec-row"><span class="spec-key">Siren Volume</span><span class="spec-val">~90 dB built-in speaker</span></div>
+          <div class="spec-row"><span class="spec-key">Recording</span><span class="spec-val">30-sec auto on alert</span></div>
+        </div>
+        <div class="spec-group hover-3d-card reveal" data-delay="2">
+          <div class="spec-group-title">Power & Protection</div>
+          <div class="spec-row"><span class="spec-key">Charging Port</span><span class="spec-val accent">USB-C</span></div>
+          <div class="spec-row"><span class="spec-key">Standby Battery</span><span class="spec-val">~30 days</span></div>
+          <div class="spec-row"><span class="spec-key">Charge Time</span><span class="spec-val">~40 minutes</span></div>
+          <div class="spec-row"><span class="spec-key">Water Resistance</span><span class="spec-val">IPX4 (splash-proof)</span></div>
+          <div class="spec-row"><span class="spec-key">LED Indicator</span><span class="spec-val">Status + charging LED</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- END PAGE 2 -->
+
+
+<!-- ==========================================
+     PAGE 3: PRICING & PREORDER
+=========================================== -->
+<div id="page-preorder" class="page">
+
+  <!-- ─── COLOR VARIANTS ─── -->
+  <section class="section first-section hover-3d-wrapper" id="colors">
+    <div class="container">
+      <div class="reveal" style="text-align:center; max-width:560px; margin:0 auto;">
+        <div class="section-tag">Color Options</div>
+        <h2 class="section-title">Choose your style.</h2>
+        <p class="section-sub" style="margin:16px auto 0;">HaloTap comes in four premium matte finishes — the same trusted device, the color that feels right for your child.</p>
+      </div>
+      <div class="colors-grid">
+
+        <!-- White -->
+        <div class="color-card hover-3d-card selected" onclick="selectColor(this,'White')" id="colorWhite">
+          <div class="color-check">✓</div>
+          <svg width="110" height="155" viewBox="0 0 110 155" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="cWB" cx="40%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="100%" stop-color="#C8D2E8"/>
+              </radialGradient>
+              <radialGradient id="cWT" cx="50%" cy="50%" r="70%">
+                <stop offset="0%" stop-color="#0066FF"/>
+                <stop offset="70%" stop-color="#0047CC"/>
+                <stop offset="100%" stop-color="#00297A"/>
+              </radialGradient>
+              <filter id="cWS"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="rgba(11,29,78,0.18)" flood-opacity="1"/></filter>
+            </defs>
+            <ellipse cx="55" cy="14" rx="11" ry="8" fill="none" stroke="#9AAAC8" stroke-width="3.5"/>
+            <rect x="47" y="19" width="16" height="8" rx="3" fill="#A8B8D0"/>
+            
+            <g filter="url(#cWS)">
+              <!-- Textured Card Body -->
+              <rect x="10" y="24" width="90" height="130" rx="16" fill="url(#cWB)" filter="url(#mattePlastic)"/>
+            </g>
+            <rect x="10" y="24" width="90" height="130" rx="16" fill="none" stroke="#B8C8DC" stroke-width="0.8"/>
+            
+            <circle cx="55" cy="74" r="20" fill="none" stroke="#C4D0E4" stroke-width="1.5"/>
+            <!-- Textured Button Base -->
+            <circle cx="55" cy="74" r="18" fill="url(#cWT)" stroke="#00297A" stroke-width="1.2" filter="url(#mattePlastic)"/>
+            <!-- Glossy Button Overlay -->
+            <circle cx="55" cy="74" r="16.5" fill="none" stroke="#4DA6FF" stroke-width="1" opacity="0.9"/>
+            
+            <text x="56" y="79" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#001A4D" text-anchor="middle" letter-spacing="2">SOS</text>
+            <text x="55.5" y="78.5" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#FF1A35" text-anchor="middle" letter-spacing="2">SOS</text>
+            <text x="55" y="78" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#FFF" text-anchor="middle" letter-spacing="2">SOS</text>
+            
+            <circle cx="52" cy="102" r="1.5" fill="#A0B0C8"/>
+            <circle cx="58" cy="102" r="1.5" fill="#A0B0C8"/>
+            <circle cx="52" cy="108" r="1.5" fill="#A0B0C8"/>
+            <circle cx="58" cy="108" r="1.5" fill="#A0B0C8"/>
+            
+            <circle cx="46" cy="132" r="4.5" fill="#1C3370"/>
+            <circle cx="64" cy="132" r="4.5" fill="#E8334A" opacity="0.9"/>
+          </svg>
+          <div class="color-name">Cloud White</div>
+          <div class="color-sub">Matte Pearl Finish</div>
+        </div>
+
+        <!-- Navy -->
+        <div class="color-card hover-3d-card" onclick="selectColor(this,'Navy')" id="colorNavy">
+          <div class="color-check">✓</div>
+          <svg width="110" height="155" viewBox="0 0 110 155" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="cNB" cx="40%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#1E3272"/>
+                <stop offset="55%" stop-color="#0E1E4A"/>
+                <stop offset="100%" stop-color="#060E26"/>
+              </radialGradient>
+              <radialGradient id="cNT" cx="50%" cy="50%" r="70%">
+                <stop offset="0%" stop-color="#0066FF"/>
+                <stop offset="70%" stop-color="#0047CC"/>
+                <stop offset="100%" stop-color="#00297A"/>
+              </radialGradient>
+              <filter id="cNS"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="rgba(6,14,38,0.5)" flood-opacity="1"/></filter>
+            </defs>
+            <ellipse cx="55" cy="14" rx="11" ry="8" fill="none" stroke="#3A5080" stroke-width="3.5"/>
+            <rect x="47" y="19" width="16" height="8" rx="3" fill="#3A5080"/>
+            <g filter="url(#cNS)">
+              <rect x="10" y="24" width="90" height="130" rx="16" fill="url(#cNB)" filter="url(#mattePlastic)"/>
+            </g>
+            <rect x="10" y="24" width="90" height="130" rx="16" fill="none" stroke="#2A4070" stroke-width="0.8"/>
+            <rect x="11" y="25" width="88" height="128" rx="15" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="0.8"/>
+            
+            <circle cx="55" cy="74" r="20" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+            <circle cx="55" cy="74" r="18" fill="url(#cNT)" stroke="#00297A" stroke-width="1.2" filter="url(#mattePlastic)"/>
+            <circle cx="55" cy="74" r="16.5" fill="none" stroke="#4DA6FF" stroke-width="1" opacity="0.9"/>
+            
+            <text x="56" y="79" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#001A4D" text-anchor="middle" letter-spacing="2">SOS</text>
+            <text x="55.5" y="78.5" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#FF1A35" text-anchor="middle" letter-spacing="2">SOS</text>
+            <text x="55" y="78" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#FFF" text-anchor="middle" letter-spacing="2">SOS</text>
+            
+            <circle cx="52" cy="102" r="1.5" fill="rgba(255,255,255,0.3)"/>
+            <circle cx="58" cy="102" r="1.5" fill="rgba(255,255,255,0.3)"/>
+            <circle cx="52" cy="108" r="1.5" fill="rgba(255,255,255,0.3)"/>
+            <circle cx="58" cy="108" r="1.5" fill="rgba(255,255,255,0.3)"/>
+            
+            <circle cx="46" cy="132" r="4.5" fill="rgba(255,255,255,0.15)"/>
+            <circle cx="64" cy="132" r="4.5" fill="#E8334A" opacity="0.9"/>
+          </svg>
+          <div class="color-name">Midnight Navy</div>
+          <div class="color-sub">Matte Deep Blue</div>
+        </div>
+
+        <!-- Red -->
+        <div class="color-card hover-3d-card" onclick="selectColor(this,'Red')" id="colorRed">
+          <div class="color-check">✓</div>
+          <svg width="110" height="155" viewBox="0 0 110 155" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="cRB" cx="40%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#F04060"/>
+                <stop offset="55%" stop-color="#C82038"/>
+                <stop offset="100%" stop-color="#8A0E22"/>
+              </radialGradient>
+              <radialGradient id="cRT" cx="50%" cy="50%" r="70%">
+                <stop offset="0%" stop-color="#0066FF"/>
+                <stop offset="70%" stop-color="#0047CC"/>
+                <stop offset="100%" stop-color="#00297A"/>
+              </radialGradient>
+              <filter id="cRS"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="rgba(140,14,34,0.45)" flood-opacity="1"/></filter>
+            </defs>
+            <ellipse cx="55" cy="14" rx="11" ry="8" fill="none" stroke="#D02840" stroke-width="3.5"/>
+            <rect x="47" y="19" width="16" height="8" rx="3" fill="#C82038"/>
+            <g filter="url(#cRS)">
+              <rect x="10" y="24" width="90" height="130" rx="16" fill="url(#cRB)" filter="url(#mattePlastic)"/>
+            </g>
+            <rect x="10" y="24" width="90" height="130" rx="16" fill="none" stroke="#A81828" stroke-width="0.8"/>
+            <rect x="11" y="25" width="88" height="128" rx="15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.8"/>
+            
+            <circle cx="55" cy="74" r="20" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1.5"/>
+            <circle cx="55" cy="74" r="18" fill="url(#cRT)" stroke="#00297A" stroke-width="1.2" filter="url(#mattePlastic)"/>
+            <circle cx="55" cy="74" r="16.5" fill="none" stroke="#4DA6FF" stroke-width="1" opacity="0.9"/>
+            
+            <text x="56" y="79" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#001A4D" text-anchor="middle" letter-spacing="2">SOS</text>
+            <text x="55.5" y="78.5" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#FF1A35" text-anchor="middle" letter-spacing="2">SOS</text>
+            <text x="55" y="78" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#FFF" text-anchor="middle" letter-spacing="2">SOS</text>
+            
+            <circle cx="52" cy="102" r="1.5" fill="rgba(255,255,255,0.4)"/>
+            <circle cx="58" cy="102" r="1.5" fill="rgba(255,255,255,0.4)"/>
+            <circle cx="52" cy="108" r="1.5" fill="rgba(255,255,255,0.4)"/>
+            <circle cx="58" cy="108" r="1.5" fill="rgba(255,255,255,0.4)"/>
+            
+            <circle cx="46" cy="132" r="4.5" fill="rgba(255,255,255,0.2)"/>
+            <circle cx="64" cy="132" r="4.5" fill="#FFF" opacity="0.9"/>
+          </svg>
+          <div class="color-name">Alert Red</div>
+          <div class="color-sub">Matte Crimson</div>
+        </div>
+
+        <!-- Black -->
+        <div class="color-card hover-3d-card" onclick="selectColor(this,'Black')" id="colorBlack">
+          <div class="color-check">✓</div>
+          <svg width="110" height="155" viewBox="0 0 110 155" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="cBkB" cx="40%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#2C2C34"/>
+                <stop offset="55%" stop-color="#18181E"/>
+                <stop offset="100%" stop-color="#08080C"/>
+              </radialGradient>
+              <radialGradient id="cBkT" cx="50%" cy="50%" r="70%">
+                <stop offset="0%" stop-color="#0066FF"/>
+                <stop offset="70%" stop-color="#0047CC"/>
+                <stop offset="100%" stop-color="#00297A"/>
+              </radialGradient>
+              <filter id="cBkS"><feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="rgba(0,0,0,0.55)" flood-opacity="1"/></filter>
+            </defs>
+            <ellipse cx="55" cy="14" rx="11" ry="8" fill="none" stroke="#303038" stroke-width="3.5"/>
+            <rect x="47" y="19" width="16" height="8" rx="3" fill="#282830"/>
+            <g filter="url(#cBkS)">
+              <rect x="10" y="24" width="90" height="130" rx="16" fill="url(#cBkB)" filter="url(#mattePlastic)"/>
+            </g>
+            <rect x="10" y="24" width="90" height="130" rx="16" fill="none" stroke="#303038" stroke-width="0.8"/>
+            <rect x="11" y="25" width="88" height="128" rx="15" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="0.8"/>
+            
+            <circle cx="55" cy="74" r="20" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+            <circle cx="55" cy="74" r="18" fill="url(#cBkT)" stroke="#00297A" stroke-width="1.2" filter="url(#mattePlastic)"/>
+            <circle cx="55" cy="74" r="16.5" fill="none" stroke="#4DA6FF" stroke-width="1" opacity="0.9"/>
+            
+            <text x="56" y="79" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#001A4D" text-anchor="middle" letter-spacing="2">SOS</text>
+            <text x="55.5" y="78.5" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#FF1A35" text-anchor="middle" letter-spacing="2">SOS</text>
+            <text x="55" y="78" font-family="Helvetica Neue,Arial,sans-serif" font-weight="900" font-size="10" fill="#FFF" text-anchor="middle" letter-spacing="2">SOS</text>
+            
+            <circle cx="52" cy="102" r="1.5" fill="rgba(255,255,255,0.2)"/>
+            <circle cx="58" cy="102" r="1.5" fill="rgba(255,255,255,0.2)"/>
+            <circle cx="52" cy="108" r="1.5" fill="rgba(255,255,255,0.2)"/>
+            <circle cx="58" cy="108" r="1.5" fill="rgba(255,255,255,0.2)"/>
+            
+            <circle cx="46" cy="132" r="4.5" fill="rgba(255,255,255,0.1)"/>
+            <circle cx="64" cy="132" r="4.5" fill="#E8334A" opacity="0.95"/>
+          </svg>
+          <div class="color-name">Stealth Black</div>
+          <div class="color-sub">Matte Obsidian</div>
+        </div>
+
+      </div>
+      <p style="text-align:center; margin-top:28px; font-size:14px; color:var(--grey-600);">All colors available at the same price. Select your preferred color in the pre-order form.</p>
+    </div>
+  </section>
+
+  <!-- ─── PRICING ─── -->
+  <section class="section bg-grey hover-3d-wrapper" id="pricing">
+    <div class="container">
+      <div class="reveal" style="text-align:center; max-width:480px; margin:0 auto;">
+        <div class="section-tag">Pricing</div>
+        <h2 class="section-title">Simple, honest<br>pricing.</h2>
+      </div>
+      <div class="pricing-card hover-3d-card reveal">
+        <div class="pricing-badge">🔥 Early Bird Pre-order</div>
+        <div class="pricing-price"><sup>₹</sup>2,000</div>
+        <p class="pricing-note">All colors included · Free shipping across India</p>
+        <ul class="pricing-list">
+          <li>HaloTap device (your chosen color)</li>
+          <li>Braided loop keychain attachment</li>
+          <li>USB-C charging cable</li>
+          <li>30-day battery life on standby</li>
+          <li>Works on any Indian GSM network</li>
+          <li>6-month manufacturer warranty</li>
+        </ul>
+        <button class="btn-primary" style="width:100%; justify-content:center; font-size:16px; padding:16px;"
+                onclick="document.getElementById('preorder').scrollIntoView({behavior:'smooth'})">
+          Pre-order Now — ₹2,000
+        </button>
+        <p style="font-size:12px; color:var(--grey-400); margin-top:16px; line-height:1.5;">No payment now. You'll be contacted to confirm your order details and payment method after submitting.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── PRE-ORDER ─── -->
+  <section id="preorder" class="section bg-off">
+    <div class="container">
+      <div class="preorder-inner">
+        <div class="preorder-text reveal">
+          <div class="section-tag">Pre-order</div>
+          <h2 class="section-title">Give them<br>a halo.</h2>
+          <p class="section-sub">Be among the first to get HaloTap. Submit your pre-order and we'll reach out to confirm details and payment within 48 hours.</p>
+          <div style="margin-top:36px; display:flex; flex-direction:column; gap:20px;">
+            <div style="display:flex; gap:14px; align-items:flex-start;">
+              <div style="width:40px; height:40px; border-radius:50%; background:var(--red-light); border:1px solid rgba(232,51,74,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:18px;">📦</div>
+              <div>
+                <div style="font-size:15px; font-weight:700; color:var(--navy); margin-bottom:4px;">Limited Early Units</div>
+                <div style="font-size:13px; color:var(--grey-600); line-height:1.5;">First batch is limited. Pre-order now to secure your unit at the launch price of ₹2,000.</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:14px; align-items:flex-start;">
+              <div style="width:40px; height:40px; border-radius:50%; background:var(--red-light); border:1px solid rgba(232,51,74,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:18px;">🚚</div>
+              <div>
+                <div style="font-size:15px; font-weight:700; color:var(--navy); margin-bottom:4px;">Pan-India Shipping</div>
+                <div style="font-size:13px; color:var(--grey-600); line-height:1.5;">Free shipping to any address in India. Estimated delivery within 4–6 weeks of launch.</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:14px; align-items:flex-start;">
+              <div style="width:40px; height:40px; border-radius:50%; background:var(--red-light); border:1px solid rgba(232,51,74,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:18px;">💬</div>
+              <div>
+                <div style="font-size:15px; font-weight:700; color:var(--navy); margin-bottom:4px;">Personal Follow-up</div>
+                <div style="font-size:13px; color:var(--grey-600); line-height:1.5;">Our team will contact you at halotapsupport@gmail.com within 48 hours to confirm and process your order.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-card hover-3d-card reveal" data-delay="2">
+          <div class="form-title">Reserve Your HaloTap</div>
+          <div class="form-sub">Fill in your details — no payment needed yet.</div>
+
+          <form id="preorderForm" onsubmit="submitForm(event)">
+            <div class="form-group">
+              <label for="fname">Full Name</label>
+              <input type="text" id="fname" name="name" placeholder="e.g. Priya Sharma" required autocomplete="name">
+            </div>
+            <div class="form-group">
+              <label for="femail">Email Address</label>
+              <input type="email" id="femail" name="email" placeholder="e.g. priya@example.com" required autocomplete="email">
+            </div>
+            <div class="form-group">
+              <label for="fphone">Phone Number <span class="optional-tag">(optional)</span></label>
+              <input type="tel" id="fphone" name="phone" placeholder="e.g. 98765 43210" autocomplete="tel">
+            </div>
+            <div class="form-group">
+              <label for="fcolor">Preferred Color</label>
+              <input type="text" id="fcolor" name="color" placeholder="White / Navy / Red / Black" value="" autocomplete="off" oninput="syncColorCard(this.value)">
+            </div>
+            <div class="form-group">
+              <label for="fmsg">Message <span class="optional-tag">(optional)</span></label>
+              <textarea id="fmsg" name="message" placeholder="Any questions or special requests? e.g. quantity, delivery location..."></textarea>
+            </div>
+            <button type="submit" class="form-submit">Send Pre-order Request →</button>
+            <p class="form-disclaimer">By submitting, you agree to be contacted by the HaloTap team at halotapsupport@gmail.com. No charges will be made at this stage.</p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- END PAGE 3 -->
+
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-logo" onclick="navigateTo('home')">
+        <!-- Increased height from 60px to 85px for the footer logo -->
+        <img src="WhatsApp_Image_2026-02-26_at_11.15.06-removebg-preview.png" alt="HaloTap Logo" style="height: 100px; width: auto;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div style="display: none; align-items: center; gap: 10px;">
+          <div class="nav-logo-pulse"></div> HaloTap
+        </div>
+      </div>
+      <p class="footer-tagline">One Tap. Instant Safety.</p>
+      <a href="mailto:halotapsupport@gmail.com" class="footer-contact">
+        <span>✉</span> halotapsupport@gmail.com
+      </a>
+      <ul class="footer-links">
+        <li><a onclick="navigateTo('home')">Home</a></li>
+        <li><a onclick="navigateTo('product')">Product Details</a></li>
+        <li><a onclick="navigateTo('preorder')">Pricing & Pre-order</a></li>
+      </ul>
+      <p class="footer-copy">© 2026 HaloTap. All rights reserved. Made with ❤️ for child safety in India.</p>
+    </div>
+  </div>
+</footer>
+
+
+<script>
+/* ─── SPA ROUTING LOGIC WITH CROSSFADE ─── */
+function navigateTo(pageId) {
+  // Fade out current active page
+  const currentActive = document.querySelector('.page.active');
+  if (currentActive) {
+    currentActive.classList.remove('fade-in');
+    setTimeout(() => {
+      currentActive.classList.remove('active');
+      showNewPage(pageId);
+    }, 400); // Matches the CSS transition time
+  } else {
+    showNewPage(pageId);
+  }
+}
+
+function showNewPage(pageId) {
+  // Show and fade in target page
+  const activePage = document.getElementById('page-' + pageId);
+  activePage.classList.add('active');
+  
+  // Force a browser reflow before adding fade-in
+  void activePage.offsetWidth; 
+  activePage.classList.add('fade-in');
+  
+  // Scroll to top instantly before fade completes
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  
+  // Update Nav Links Active State
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  const activeLink = document.getElementById('nav-' + pageId);
+  if (activeLink) activeLink.classList.add('active');
+
+  closeMobileNav();
+
+  // Reset and trigger scroll animations for elements on the new page
+  setTimeout(() => {
+    activePage.querySelectorAll('.reveal').forEach(el => {
+      el.classList.remove('in');
+      observer.observe(el);
+    });
+  }, 100);
+}
+
+/* ─── NAV SCROLL ─── */
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 50);
+}, { passive: true });
+
+/* ─── MOBILE NAV ─── */
+function openMobileNav() {
+  document.getElementById('mobileNav').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeMobileNav() {
+  document.getElementById('mobileNav').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* ─── SCROLL REVEAL ─── */
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const el = entry.target;
+      const delay = el.getAttribute('data-delay');
+      if (delay) el.style.transitionDelay = (parseFloat(delay) * 0.1) + 's';
+      el.classList.add('in');
+      observer.unobserve(el);
+    }
+  });
+}, { threshold: 0.15 });
+
+// Initial load observation
+document.querySelectorAll('.page.active .reveal').forEach(el => observer.observe(el));
+
+
+/* ─── INTERACTIVE 3D MOUSE PARALLAX ON CARDS ─── */
+document.querySelectorAll('.hover-3d-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left; 
+    const y = e.clientY - rect.top;  
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+    
+    // Calculate rotation limits (-6 to 6 degrees max)
+    const rotateX = ((y - centerY) / centerY) * -6; 
+    const rotateY = ((x - centerX) / centerX) * 6;
+    
+    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+  });
+  
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+  });
+});
+
+
+/* ─── INTERACTIVE 3D DRAG & AUTO-ROTATION ENGINE (HERO) ─── */
+const heroProduct = document.querySelector('.hero-product');
+const deviceSpinner = document.querySelector('.device-3d-spinner');
+
+let isDragging = false;
+let previousMousePosition = { x: 0, y: 0 };
+
+// Initial rotation angles and target angles for smooth interpolation
+let rotX = 0; 
+let rotY = -25; 
+let targetRotX = 0;
+let targetRotY = -25;
+
+// Tracks when the user last touched the device
+let lastInteractionTime = Date.now();
+
+const startDrag = (e) => {
+  isDragging = true;
+  const clientX = e.type.includes('mouse') ? e.pageX : e.touches[0].pageX;
+  const clientY = e.type.includes('mouse') ? e.pageY : e.touches[0].pageY;
+  previousMousePosition = { x: clientX, y: clientY };
+  lastInteractionTime = Date.now();
+  deviceSpinner.style.transition = 'none'; 
+};
+
+const drag = (e) => {
+  if (!isDragging) return;
+  const clientX = e.type.includes('mouse') ? e.pageX : e.touches[0].pageX;
+  const clientY = e.type.includes('mouse') ? e.pageY : e.touches[0].pageY;
+  
+  const deltaX = clientX - previousMousePosition.x;
+  const deltaY = clientY - previousMousePosition.y;
+
+  // Apply drag momentum to targets
+  targetRotY += deltaX * 0.8; 
+  targetRotX -= deltaY * 0.8; 
+  
+  // Clamp up/down so you don't accidentally flip it upside down
+  targetRotX = Math.max(-80, Math.min(80, targetRotX));
+
+  previousMousePosition = { x: clientX, y: clientY };
+  lastInteractionTime = Date.now();
+};
+
+const endDrag = () => {
+  isDragging = false;
+  lastInteractionTime = Date.now();
+};
+
+heroProduct.addEventListener('mousedown', startDrag);
+heroProduct.addEventListener('touchstart', startDrag, { passive: true });
+window.addEventListener('mousemove', drag);
+window.addEventListener('touchmove', drag, { passive: true });
+window.addEventListener('mouseup', endDrag);
+window.addEventListener('touchend', endDrag);
+
+// Continuous animation loop
+const animate3D = () => {
+  const now = Date.now();
+  
+  // Only animate if the hero page is visible to save performance
+  if (document.getElementById('page-home').classList.contains('active')) {
+    // If not dragging and 1.5 seconds have passed since last interaction, resume auto-rotation
+    if (!isDragging && (now - lastInteractionTime > 1500)) {
+      targetRotY -= 0.35; // Auto-rotation speed
+      
+      // Gently ease X axis back to 0 so it spins completely upright
+      targetRotX += (0 - targetRotX) * 0.02;
+    }
+
+    // Smooth interpolation (lerp) for buttery drag and physics feel
+    rotX += (targetRotX - rotX) * 0.15;
+    rotY += (targetRotY - rotY) * 0.15;
+
+    deviceSpinner.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+  }
+  
+  requestAnimationFrame(animate3D);
+};
+
+// Boot up the 3D engine loop
+animate3D();
+
+
+/* ─── COLOR SELECTOR ─── */
+function selectColor(card, color) {
+  document.querySelectorAll('.color-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  const colorInput = document.getElementById('fcolor');
+  if (colorInput) colorInput.value = color;
+  document.getElementById('preorder').scrollIntoView({ behavior: 'smooth' });
+}
+
+function syncColorCard(val) {
+    const normalized = val.toLowerCase().trim();
+    document.querySelectorAll('.color-card').forEach(c => c.classList.remove('selected'));
+    if(normalized.includes('white')) document.getElementById('colorWhite')?.classList.add('selected');
+    else if(normalized.includes('navy') || normalized.includes('blue')) document.getElementById('colorNavy')?.classList.add('selected');
+    else if(normalized.includes('red')) document.getElementById('colorRed')?.classList.add('selected');
+    else if(normalized.includes('black')) document.getElementById('colorBlack')?.classList.add('selected');
+}
+
+/* ─── PRE-ORDER FORM ─── */
+function submitForm(e) {
+  e.preventDefault();
+  const name    = document.getElementById('fname').value.trim();
+  const email   = document.getElementById('femail').value.trim();
+  const phone   = document.getElementById('fphone').value.trim();
+  const color   = document.getElementById('fcolor').value.trim();
+  const message = document.getElementById('fmsg').value.trim();
+
+  if (!name || !email) {
+    alert('Please fill in your name and email address.');
+    return;
+  }
+
+  const subject = encodeURIComponent('Pre-order Request for HaloTap');
+  const body = encodeURIComponent(
+`Hello HaloTap Team,
+
+I would like to pre-order a HaloTap device. Here are my details:
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+Name:          ${name}
+Email:         ${email}
+Phone:         ${phone || 'Not provided'}
+Preferred Color: ${color || 'Not specified'}
+━━━━━━━━━━━━━━━━━━━━━━━━
+
+Message / Questions:
+${message || 'None'}
+
+Please contact me to confirm the order and payment details.
+
+Thank you!
+${name}`
+  );
+
+  window.location.href = `mailto:halotapsupport@gmail.com?subject=${subject}&body=${body}`;
+
+  setTimeout(() => {
+    const form = document.getElementById('preorderForm');
+    form.innerHTML = `
+      <div style="text-align:center; padding:40px 20px; display:flex; flex-direction:column; align-items:center; gap:20px;">
+        <div style="width:72px; height:72px; border-radius:50%; background:rgba(232,51,74,0.1); border:2px solid var(--red);
+                    display:flex; align-items:center; justify-content:center; font-size:32px;">✓</div>
+        <h3 style="font-size:22px; font-weight:800; color:var(--navy); letter-spacing:-0.5px;">Pre-order Sent!</h3>
+        <p style="font-size:15px; color:var(--grey-600); line-height:1.6; max-width:320px;">
+          Your email app should have opened. If not, email us directly at
+          <a href="mailto:halotapsupport@gmail.com" style="color:var(--red); font-weight:600;">halotapsupport@gmail.com</a>
+        </p>
+        <p style="font-size:13px; color:var(--grey-400);">We'll confirm your pre-order within 48 hours. 🎉</p>
+      </div>`;
+  }, 800);
+}
+</script>
+</body>
+</html>
